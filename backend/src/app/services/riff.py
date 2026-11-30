@@ -14,10 +14,12 @@ class RiffService:
         self._store = store
         self._clock = clock
 
-    def save(self, player: Player, round_id: UUID, timbre: str, notes: list[Note]) -> RiffView:
-        now = self._clock.now()
+    def save(
+        self, player: Player, round_id: UUID, timbre: str, notes: list[Note]
+    ) -> tuple[UUID, RiffView]:
         with self._store.transaction() as tx:
             item = require_round_member(tx, round_id, player.id)
+            now = self._clock.now()
             if stage_at(item, now) != "composing":
                 raise conflict("Время сочинения закончилось")
             ensure_notes_fit(notes, item.bars)
@@ -34,7 +36,7 @@ class RiffService:
                 updated_at=now,
             )
             saved = tx.upsert_riff(riff)
-        return RiffView(
+        return item.room_id, RiffView(
             id=saved.id,
             timbre=saved.timbre,
             notes=saved.notes,

@@ -1,12 +1,15 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from app.core.config import Settings
 from app.infrastructure.repositories.sql import SqlStore
 from app.infrastructure.sessions import MemorySessionStore
 from app.main import create_app
+from app.services.clock import SystemClock
 
 
 class FrozenClock:
@@ -26,7 +29,7 @@ def clock() -> FrozenClock:
 
 
 @pytest.fixture
-def client(clock: FrozenClock):
+def client(clock: FrozenClock, tmp_path: Path):
     settings = Settings(
         _env_file=None,
         password_iterations=1000,
@@ -35,7 +38,7 @@ def client(clock: FrozenClock):
     )
     app = create_app(
         settings,
-        store=SqlStore("sqlite://"),
+        store=SqlStore(f"sqlite:///{(tmp_path / 'game.db').as_posix()}"),
         sessions=MemorySessionStore(),
         clock=clock,
     )
@@ -334,7 +337,7 @@ def test_historical_results_require_participation_after_leaving(
     assert (
         client.post(f"{url}/votes", headers=voter, json={"riff_id": riff["id"]}).status_code == 201
     )
-    for participant in (spectator, voter, host):
+    for participant in (voter, host):
         assert (
             client.delete(f"/api/v1/rooms/{room['id']}/membership", headers=participant).status_code
             == 204
@@ -343,6 +346,8 @@ def test_historical_results_require_participation_after_leaving(
     assert client.get(url, headers=host).status_code == 404
     assert client.get(url, headers=voter).status_code == 404
     clock.advance(300)
+    left = client.delete(f"/api/v1/rooms/{room['id']}/membership", headers=spectator)
+    assert left.status_code == 204
     for participant in (host, voter):
         response = client.get(url, headers=participant)
         assert response.status_code == 200, response.text
@@ -373,6 +378,123 @@ def test_results_without_votes(client: TestClient, clock: FrozenClock, with_riff
     assert result["votes_count"] == 0
     assert set(result["winner_ids"]) == {riff["id"] for riff in riffs}
     assert all(riff["is_winner"] and riff["votes"] == 0 for riff in result["riffs"])
+
+
+def test_socket_commands_sync_the_room_and_end_voting_early(
+    client: TestClient, clock: FrozenClock
+) -> None:
+    host = guest(client, "Host")
+    voter = guest(client, "Voter")
+    last_voter = guest(client, "Last voter")
+    outsider = guest(client, "Outsider")
+    room = create_room(client, host)
+    for participant in (voter, last_voter):
+        join(client, participant, str(room["code"]))
+    path = f"/api/v1/rooms/{room['id']}/live"
+    origin = {"Origin": "http://localhost:3000"}
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(path, headers={**outsider, **origin}):
+            pass
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(path, headers={**host, "Origin": "http://example.test"}):
+            pass
+
+    with (
+        client.websocket_connect(path, headers={**host, **origin}) as host_socket,
+        client.websocket_connect(path, headers={**voter, **origin}) as voter_socket,
+    ):
+        assert (
+            host_socket.receive_json()
+            == voter_socket.receive_json()
+            == {"type": "changed", "stage": "lobby", "round_id": None}
+        )
+        voter_socket.send_json({"type": "start_round", "request_id": 1, "payload": {}})
+        error = voter_socket.receive_json()
+        assert (error["type"], error["request_id"], error["status"]) == ("error", 1, 403)
+
+        host_socket.send_json({"type": "start_round", "request_id": 1, "payload": {}})
+        ack = host_socket.receive_json()
+        assert (ack["type"], ack["request_id"]) == ("ack", 1)
+        round_id = ack["data"]["id"]
+        change = {"type": "changed", "stage": "composing", "round_id": round_id}
+        assert host_socket.receive_json() == voter_socket.receive_json() == change
+
+        host_socket.send_json(
+            {
+                "type": "save_riff",
+                "request_id": 2,
+                "round_id": round_id,
+                "payload": {
+                    "timbre": "clean",
+                    "notes": [{"pitch": "E2", "start": 0, "duration": 1}],
+                },
+            }
+        )
+        ack = host_socket.receive_json()
+        assert (ack["type"], ack["request_id"]) == ("ack", 2)
+        riff_id = ack["data"]["id"]
+        assert host_socket.receive_json() == voter_socket.receive_json() == change
+        url = f"/api/v1/rounds/{round_id}"
+        assert client.get(url, headers=voter).json()["riffs"] is None
+
+        clock.advance(300)
+        voter_socket.send_json(
+            {
+                "type": "cast_vote",
+                "request_id": 2,
+                "round_id": round_id,
+                "payload": {"riff_id": riff_id},
+            }
+        )
+        assert voter_socket.receive_json() == {
+            "type": "ack",
+            "request_id": 2,
+            "data": {"riff_id": riff_id},
+        }
+        assert (
+            host_socket.receive_json()
+            == voter_socket.receive_json()
+            == {**change, "stage": "voting"}
+        )
+        assert client.get(url, headers=last_voter).json()["stage"] == "voting"
+        assert (
+            client.post(f"{url}/votes", headers=last_voter, json={"riff_id": riff_id}).status_code
+            == 201
+        )
+        assert (
+            host_socket.receive_json()
+            == voter_socket.receive_json()
+            == {**change, "stage": "results"}
+        )
+        results = client.get(url, headers=host).json()
+        assert results["votes_count"] == 2
+        assert results["stage"] == "results"
+        assert results["voting_ends_at"] == results["server_now"]
+
+        host_socket.send_json({"type": "start_round", "request_id": 3, "payload": {}})
+        next_round = host_socket.receive_json()["data"]
+        assert next_round["number"] == 2
+        assert voter_socket.receive_json() == {**change, "round_id": next_round["id"]}
+
+
+def test_socket_pushes_stage_changes_at_deadlines(client: TestClient) -> None:
+    client.app.state.clock = SystemClock()
+    client.app.state.settings.compose_seconds = 1
+    client.app.state.settings.vote_seconds = 1
+    host = guest(client, "Host")
+    room = create_room(client, host)
+    for name in ("Second", "Third"):
+        join(client, guest(client, name), str(room["code"]))
+    path = f"/api/v1/rooms/{room['id']}/live"
+    headers = {**host, "Origin": "http://localhost:3000"}
+    with client.websocket_connect(path, headers=headers) as socket:
+        assert socket.receive_json()["stage"] == "lobby"
+        start(client, host, str(room["id"]))
+        assert [socket.receive_json()["stage"] for _ in range(3)] == [
+            "composing",
+            "voting",
+            "results",
+        ]
 
 
 def test_join_is_closed_during_a_round_and_host_role_moves_on(

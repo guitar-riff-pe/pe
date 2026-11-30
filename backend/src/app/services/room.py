@@ -10,6 +10,7 @@ from app.domain.views import MemberView, RoomView
 from app.services.access import require_room_member
 from app.services.clock import Clock
 from app.services.rules import room_stage
+from app.services.vote import finish_voting_if_complete
 
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -98,9 +99,9 @@ class RoomService:
             ]
 
     def leave(self, player: Player, room_id: UUID) -> None:
-        now = self._clock.now()
         with self._store.transaction() as tx:
             room = require_room_member(tx, room_id, player.id, lock=True)
+            now = self._clock.now()
             members = tx.list_members(room.id)
             tx.delete_membership(room.id, player.id)
             remaining = [item for item in members if item.player_id != player.id]
@@ -109,6 +110,9 @@ class RoomService:
                 return
             if room.host_id == player.id:
                 tx.set_host(room.id, remaining[0].player_id)
+            latest = tx.latest_round(room.id)
+            if latest is not None:
+                finish_voting_if_complete(tx, latest, now)
 
     def _fresh_code(self, tx: Tx) -> str:
         for _ in range(8):

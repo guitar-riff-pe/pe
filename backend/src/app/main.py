@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.csrf import CsrfMiddleware
 from app.api.errors import app_error_handler
+from app.api.game_events import GameEvents
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.domain.errors import AppError
@@ -39,6 +40,7 @@ def create_app(
         sessions if sessions is not None else RedisSessionStore(settings.redis_url)
     )
     application.state.clock = clock or SystemClock()
+    application.state.game_events = GameEvents()
     application.state.mailer = mailer or SmtpMailer(
         settings.smtp_host,
         settings.smtp_port,

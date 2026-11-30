@@ -33,9 +33,9 @@ class RoundService:
         self._vote_seconds = vote_seconds
 
     def start(self, player: Player, room_id: UUID, loop_id: str | None) -> RoundView:
-        now = self._clock.now()
         with self._store.transaction() as tx:
             room = require_room_member(tx, room_id, player.id, lock=True)
+            now = self._clock.now()
             loop = default_loop_for_bars(room.bars) if loop_id is None else get_loop(loop_id)
             if loop is None:
                 raise invalid("Такого барабанного лупа нет")
@@ -62,6 +62,19 @@ class RoundService:
             )
             tx.add_round(item)
             return self._view(tx, item, player.id, now)
+
+    def live_state(self, player: Player, room_id: UUID) -> tuple[UUID | None, str, float | None]:
+        with self._store.transaction() as tx:
+            require_room_member(tx, room_id, player.id)
+            item = tx.latest_round(room_id)
+            if item is None:
+                return None, "lobby", None
+            now = self._clock.now()
+            stage = stage_at(item, now)
+            if stage == "results":
+                return item.id, stage, None
+            deadline = item.composing_ends_at if stage == "composing" else item.voting_ends_at
+            return item.id, stage, (deadline - now).total_seconds()
 
     def get(self, player: Player, round_id: UUID) -> RoundView:
         now = self._clock.now()
