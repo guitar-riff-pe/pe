@@ -11,6 +11,8 @@ import { LobbySidebar } from '@widgets/lobby-sidebar'
 import { BattleProgress } from '@widgets/battle-progress'
 import styles from './lobby-page.module.scss'
 
+const progressStages = { lobby: 1, composing: 2, voting: 3, results: 4 } as const
+
 export function LobbyPage({ roomId, stay = false }: { roomId?: string; stay?: boolean }) {
   const session = useSession()
   const queries = useQueryClient()
@@ -23,9 +25,9 @@ export function LobbyPage({ roomId, stay = false }: { roomId?: string; stay?: bo
   const detail = useQuery({ ...roomOptions(id ?? '', connected), enabled: !!id && !!session.data })
   const room = detail.data
   const start = useStartRound(id)
+  const lastRound = useRef<{ roomId: string; roundId: string | null } | undefined>(undefined)
   const leave = useMutation({
     mutationFn: () => leaveRoom(id!),
-  const lastRound = useRef<{ roomId: string; roundId: string | null } | undefined>(undefined)
     onSuccess: async () => {
       await queries.cancelQueries({ queryKey: roomsKey })
       queries.removeQueries({ queryKey: roomKey(id!) })
@@ -70,6 +72,7 @@ export function LobbyPageView({ room, visibility = 'public', onStart, onLeave, s
   const playersCount = room.participants.filter(participant => participant.role !== 'empty').length
   return (
       <main className={styles.page}>
+        <BattleProgress stage={progressStages[stage]} />
         <header className={styles.intro}>
           <p className={styles.eyebrow}>Комната {room.code}</p>
           <h1>{room.name}</h1>

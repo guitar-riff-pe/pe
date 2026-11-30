@@ -7,7 +7,7 @@ type SubmissionCardProps = {
   submission: Submission
   playing: boolean
   selected: boolean
-  stateLabel: string
+  stateLabel: ReactNode
   playAction: ReactNode
   voteAction?: ReactNode
 }

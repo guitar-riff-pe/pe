@@ -1,4 +1,5 @@
 export { Button } from './button/button'
+export { Icon } from './icon/icon'
 export { TextField } from './text-field/text-field'
 export { PasswordField } from './password-field/password-field'
 export { SelectField } from './select-field/select-field'

@@ -53,6 +53,7 @@ async function main() {
       if (url.pathname.endsWith('/session/me')) body = { id: 'test-player', nickname: 'Проверка', kind: 'guest' }
       if (url.pathname.endsWith('/rooms')) body = []
       if (holdRoomReads && request.method() === 'GET' && url.pathname.includes('/rooms')) return
+      if (request.method() === 'GET' && url.pathname.endsWith(`/rooms/${joinedRoom.id}`)) body = joinedRoom
       if (request.method() === 'POST' && (url.pathname.endsWith('/rooms/join') || url.pathname.endsWith('/rooms'))) body = joinedRoom
       if (url.pathname.includes('/rounds/')) {
         if (request.method() === 'POST') voteRequests++
@@ -94,6 +95,22 @@ async function main() {
         throw error
       } finally { holdRoomReads = false }
       console.log('PASS join navigation succeeds while room GET requests remain blocked')
+
+      const viewport = page.viewport()
+      try {
+        for (const [width, columns] of [[1280, 4], [320, 2]]) {
+          await page.setViewport({ ...viewport, width })
+          await page.waitForSelector('ol[aria-label="Этапы баттла"]')
+          const roadmap = await page.$eval('ol[aria-label="Этапы баттла"]', list => ({
+            steps: list.children.length,
+            current: list.querySelector('[aria-current="step"]')?.lastElementChild?.textContent,
+            columns: getComputedStyle(list).gridTemplateColumns.split(' ').length,
+            fits: [...list.children].every(card => card.scrollWidth <= card.clientWidth),
+          }))
+          assert.deepEqual(roadmap, { steps: 4, current: 'Комната', columns, fits: true })
+        }
+      } finally { await page.setViewport(viewport) }
+      console.log('PASS joined lobby shows the current step and all four cards on desktop and mobile')
     }
     if (process.argv.includes('--round-only')) {
       await go('/rooms/compose')
@@ -271,6 +288,8 @@ async function main() {
     votingEnds = new Date(Date.now() + 12000).toISOString()
     await go(`/rooms/vote?roundId=${roundId}`)
     await page.waitForSelector('[aria-label="Риффы для голосования"]')
+    assert.equal((await page.$$('ol[aria-label="Этапы баттла"] svg')).length, 2)
+    assert.ok(await page.$('button[aria-label^="Прослушать"] svg'))
     const firstTimer = await page.$eval('[role="timer"]', element => element.textContent)
     await page.evaluate(() => {
       window.__votingProps = window.__componentProps('VotingList')

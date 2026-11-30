@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Icon } from '../icon/icon'
 import styles from './select-field.module.scss'
 
 export type SelectOption = { value: string; label: string }
@@ -163,7 +164,7 @@ export function SelectField({
                 onClick={() => choose(index)}
               >
                 <span>{option.label}</span>
-                {option.value === selectedValue ? <span aria-hidden="true">✓</span> : null}
+                {option.value === selectedValue ? <Icon name="check" size={16} /> : null}
               </div>
             ))}
           </div>
