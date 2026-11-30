@@ -384,6 +384,6 @@ PostgreSQL и Redis** и нужен только для намеренного �
 | [Frontend](.github/workflows/frontend.yml) | Node.js 24, pnpm и кэш; установка frozen, ESLint/Steiger, тесты FSD, production-сборка, Storybook, затем TypeScript |
 | [Backend](.github/workflows/backend.yml) | Python 3.12, uv 0.8.18 и кэш; установка locked, Ruff lint/format, API-тесты и сборка пакета |
 | Workflow validation | actionlint: YAML, выражения и shell-команды workflow |
-| Docker Compose integration | Сборка образов, запуск четырёх сервисов, healthcheck, UID приложений, SQL-запрос, Redis PING, HTTP/SSR, статика и Lighthouse |
+| Docker Compose integration | Сборка образов, запуск четырёх сервисов, healthcheck, UID приложений, SQL-запрос, Redis PING, HTTP/SSR и статика |
 | CI | Итоговый успех только при успешном завершении всех проверок |
 

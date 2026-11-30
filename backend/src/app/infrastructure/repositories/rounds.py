@@ -33,7 +33,7 @@ class RoundsRepository(SqlRepository):
         self._flush_unique("Раунд ещё не закончен")
 
     def get_round(self, round_id: UUID) -> Round | None:
-        row = self._session.get(RoundRow, round_id)
+        row = self._session.get(RoundRow, round_id, populate_existing=True)
         return None if row is None else _round(row)
 
     def latest_round(self, room_id: UUID) -> Round | None:
@@ -44,6 +44,11 @@ class RoundsRepository(SqlRepository):
             .limit(1)
         )
         return None if row is None else _round(row)
+
+    def end_voting(self, round_id: UUID, now: datetime) -> None:
+        row = self._session.get(RoundRow, round_id)
+        assert row is not None
+        row.voting_ends_at = now
 
     def upsert_riff(self, riff: Riff) -> Riff:
         row = self._session.scalar(

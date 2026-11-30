@@ -7,18 +7,17 @@ import { useRoundSession, RoundSessionStatus, RoundConnectionStatus } from '@fea
 import { useRoundPlayer } from '@features/play-riff'
 import { countdownLabel, useServerDeadline } from '@shared/lib/countdown'
 import { Countdown, Surface } from '@shared/ui'
-import { SiteHeader } from '@widgets/site-header'
 import { BattleProgress } from '@widgets/battle-progress'
 import { VotingList } from '@widgets/voting-list'
 import styles from './voting-page.module.scss'
 
 export function VotingPage({ roundId }: { roundId?: string }) {
   const state = useRoundSession(roundId, 'voting')
-  return <><SiteHeader /><main className={styles.page}><BattleProgress stage={3} />
+  return <main className={styles.page}><BattleProgress stage={3} />
     {state.round && <RoundConnectionStatus state={state} />}
     {state.round ? <LiveVoting key={state.round.id} round={state.round} /> :
       <RoundSessionStatus state={state} returnTo={`/rooms/vote${roundId ? `?roundId=${encodeURIComponent(roundId)}` : ''}`} />}
-  </main></>
+  </main>
 }
 
 function LiveVoting({ round }: { round: RoundData }) {
@@ -29,7 +28,7 @@ function LiveVoting({ round }: { round: RoundData }) {
     id: riff.id, title: `Рифф ${String.fromCharCode(65 + index)}`, seed: index + 1, own: riff.is_own,
   })), [round.riffs])
   const vote = useMutation({
-    mutationFn: (id: string) => castVote(round.id, id),
+    mutationFn: (id: string) => castVote(round.room_id, round.id, id),
     onSuccess: async result => {
       await queries.cancelQueries({ queryKey: roundKey(round.id) })
       queries.setQueryData<RoundData>(roundKey(round.id), previous => previous ? {
@@ -68,7 +67,7 @@ export function VotingPageView({ submissions, voteId, votesCount, seconds = 0, t
       <Surface><p>В этом раунде никто не отправил рифф. Итоги появятся по окончании времени.</p></Surface>}
     {submissions.length > 0 && submissions.every(item => item.own) && <p>Пока нет чужих риффов для голосования.</p>}
     <footer className={styles.footer}>
-      <p>Итоги появятся по окончании времени голосования. Подтверждённый голос изменить нельзя.</p>
+      <p>Итоги появятся, когда проголосуют все, кто может голосовать, или истечёт время. Подтверждённый голос изменить нельзя.</p>
       {error && <p role="alert">{error}</p>}
       {loading && <p role="status">Загружаем звук…</p>}
       {roomId && <Link to="/rooms/lobby" search={{ roomId, stay: true }}>В комнату →</Link>}

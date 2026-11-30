@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends, Request
+from starlette.requests import HTTPConnection
 
 from app.domain.errors import unauthorized
 from app.domain.models import Player
@@ -12,7 +13,7 @@ def get_health_service() -> HealthService:
     return HealthService()
 
 
-def get_services(request: Request) -> Services:
+def get_services(request: HTTPConnection) -> Services:
     state = request.app.state
     return build_services(state.settings, state.store, state.sessions, state.clock, state.mailer)
 

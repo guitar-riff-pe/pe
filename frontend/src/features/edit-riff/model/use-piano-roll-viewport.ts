@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type UIEvent } from 'react'
-import { GRID_X, GUITAR_ROW_COUNT, RULER_HEIGHT } from '../lib/piano-roll-layout'
-import { clamp, HIGHEST_PITCH } from '../lib/editor-geometry'
+import { GRID_X, RULER_HEIGHT } from '@entities/riffs'
+import { clamp, HIGHEST_PITCH, LOWEST_PITCH } from '../lib/editor-geometry'
 import { zoomViewport } from '../lib/zoom-viewport'
 import type { PointerGesture } from './pointer-gesture'
 
@@ -23,7 +23,7 @@ export function usePianoRollViewport({ host, gesture, finish, height, rowHeight,
   const [scrollLeft, setScrollLeft] = useState(0)
   const [zoom, setZoom] = useState(1)
   const safeRowHeight = Math.max(18, Number.isFinite(rowHeight) ? rowHeight : 20) * zoom
-  const contentHeight = GUITAR_ROW_COUNT * safeRowHeight
+  const contentHeight = (HIGHEST_PITCH - LOWEST_PITCH + 1) * safeRowHeight
   const heightLimit = Math.max(100, Number.isFinite(height) ? height : 480)
   const viewportHeight = Math.min(contentHeight, heightLimit)
   const viewportWidth = Math.max(1, width - GRID_X)

@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from sqlalchemy import create_engine, event
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -65,11 +65,14 @@ class SqlStore:
 
     def _create_engine(self) -> Engine:
         if self._url.startswith("sqlite"):
-            engine = create_engine(
-                self._url,
-                connect_args={"check_same_thread": False},
-                poolclass=StaticPool,
-            )
+            if make_url(self._url).database in {None, "", ":memory:"}:
+                engine = create_engine(
+                    self._url,
+                    connect_args={"check_same_thread": False},
+                    poolclass=StaticPool,
+                )
+            else:
+                engine = create_engine(self._url)
 
             @event.listens_for(engine, "connect")
             def _enable_foreign_keys(dbapi_connection: object, _record: object) -> None:

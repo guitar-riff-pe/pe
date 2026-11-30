@@ -2,7 +2,7 @@ import { memo, useId, useMemo, useRef, useState, type ReactNode, type KeyboardEv
 import type { RiffNote, RiffTimbre } from '@entities/riffs'
 import { PianoRoll, NoteControls, useRiffEditor, TICKS_PER_BEAT } from '@features/edit-riff'
 import { normaliseTempo, useRiffPlayback } from '@features/play-riff'
-import { Button, PlaybackBar, Waveform } from '@shared/ui'
+import { Button, Icon, PlaybackBar, Waveform } from '@shared/ui'
 import styles from './riff-editor.module.scss'
 
 export type RiffEditorProps = {
@@ -51,7 +51,7 @@ export const RiffEditor = memo(function RiffEditor({ height, rowHeight, initialN
       <Button variant="secondary" disabled={!busy && ((!state.notes.length && !round?.loopUrl) || !!state.gesture)}
         aria-label={busy ? 'Остановить рифф' : 'Воспроизвести рифф'} aria-pressed={busy}
         onClick={busy ? playback.stop : play}
-      >{busy ? '■ Остановить' : '▶ Воспроизвести'}</Button>
+      ><Icon name={busy ? 'stop' : 'play'} />{busy ? 'Остановить' : 'Воспроизвести'}</Button>
       {round ? <span className={styles.metadata}>{bpm} BPM · 4/4 · {barLabel}</span> : <label className={styles.control}>Темп, BPM
         <input type="number" min={40} max={400} step={1} value={tempo} disabled={busy}
           onChange={event => setTempo(event.target.value)} onBlur={() => setTempo(String(bpm))} />

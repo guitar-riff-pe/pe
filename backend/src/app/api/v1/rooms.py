@@ -1,9 +1,11 @@
 from typing import Annotated
 from uuid import UUID
 
+from anyio.from_thread import run_sync
 from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import Services, get_current_player, get_services
+from app.api.game_events import GameEvents, get_game_events
 from app.domain.models import Player
 from app.schemas.room import CreateRoomIn, JoinIn, RoomOut, StartRoundIn, room_out
 from app.schemas.round import RoundOut, round_out
@@ -45,8 +47,11 @@ def join_room(
     payload: JoinIn,
     player: Annotated[Player, Depends(get_current_player)],
     services: Annotated[Services, Depends(get_services)],
+    events: Annotated[GameEvents, Depends(get_game_events)],
 ) -> RoomOut:
-    return room_out(services.room.join(player, payload.code))
+    room = services.room.join(player, payload.code)
+    run_sync(events.publish, room.id)
+    return room_out(room)
 
 
 @router.get("/current", response_model=RoomOut | None)
@@ -72,8 +77,10 @@ def leave_room(
     room_id: UUID,
     player: Annotated[Player, Depends(get_current_player)],
     services: Annotated[Services, Depends(get_services)],
+    events: Annotated[GameEvents, Depends(get_game_events)],
 ) -> None:
     services.room.leave(player, room_id)
+    run_sync(events.publish, room_id)
 
 
 @router.post("/{room_id}/rounds", response_model=RoundOut, status_code=201)
@@ -81,7 +88,10 @@ def start_round(
     room_id: UUID,
     player: Annotated[Player, Depends(get_current_player)],
     services: Annotated[Services, Depends(get_services)],
+    events: Annotated[GameEvents, Depends(get_game_events)],
     payload: StartRoundIn | None = None,
 ) -> RoundOut:
     loop_id = None if payload is None else payload.loop_id
-    return round_out(services.round.start(player, room_id, loop_id))
+    item = services.round.start(player, room_id, loop_id)
+    run_sync(events.publish, room_id)
+    return round_out(item)

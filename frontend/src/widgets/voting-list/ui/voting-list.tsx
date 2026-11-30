@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { SubmissionCard, type Submission } from '@entities/submissions'
 import { PlayRiffButton } from '@features/play-riff'
 import { VoteForRiffAction } from '@features/vote-for-riff'
+import { Icon } from '@shared/ui'
 import styles from './voting-list.module.scss'
 
 type VotingListProps = {
@@ -25,7 +26,7 @@ export const VotingList = memo(function VotingList({ submissions, voteId, playin
           submission={submission}
           playing={playing}
           selected={voteState === 'confirmed'}
-          stateLabel={playing ? 'Сейчас играет' : voteState === 'confirmed' ? '✓ Твой выбор' : submission.own ? 'За себя голосовать нельзя' : 'Автор скрыт'}
+          stateLabel={playing ? 'Сейчас играет' : voteState === 'confirmed' ? <><Icon name="check" size={16} /> Твой выбор</> : submission.own ? 'За себя голосовать нельзя' : 'Автор скрыт'}
           playAction={<PlayRiffButton name={submission.title} playing={playing} onPlay={() => onPlay(submission.id)} compactOnMobile />}
           voteAction={<VoteForRiffAction state={voteState} disabled={disabled} pending={pendingId === submission.id} onVote={() => onVote(submission.id)} />}
         />

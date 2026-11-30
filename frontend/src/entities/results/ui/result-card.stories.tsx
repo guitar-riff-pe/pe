@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
-import { Button } from '@shared/ui'
+import { Button, Icon } from '@shared/ui'
 import { ResultCard } from './result-card'
 
 const meta = {
   title: 'Entities/Results/Result Card',
   component: ResultCard,
-  args: { result: { id: 'd', place: 1, player: 'NeonRiff', votes: 3, riff: 'Рифф D' }, totalVotes: 4, playing: false, playAction: <Button variant="secondary" fullWidth>▶ Прослушать рифф</Button> },
+  args: { result: { id: 'd', place: 1, player: 'NeonRiff', votes: 3, riff: 'Рифф D' }, totalVotes: 4, playing: false, playAction: <Button variant="secondary" fullWidth><Icon name="play" /> Прослушать рифф</Button> },
 } satisfies Meta<typeof ResultCard>
 
 export default meta

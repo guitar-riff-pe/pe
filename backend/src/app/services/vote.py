@@ -1,8 +1,9 @@
+from datetime import datetime
 from uuid import UUID, uuid4
 
 from app.domain.errors import conflict, forbidden, not_found
-from app.domain.models import Player, Vote
-from app.domain.store import Store
+from app.domain.models import Player, Round, Vote
+from app.domain.store import Store, Tx
 from app.services.access import require_round_member
 from app.services.clock import Clock
 from app.services.rules import stage_at
@@ -14,9 +15,9 @@ class VoteService:
         self._clock = clock
 
     def cast(self, player: Player, round_id: UUID, riff_id: UUID) -> UUID:
-        now = self._clock.now()
         with self._store.transaction() as tx:
             item = require_round_member(tx, round_id, player.id)
+            now = self._clock.now()
             if stage_at(item, now) != "voting":
                 raise conflict("Сейчас нельзя голосовать")
             riff = tx.get_riff(riff_id)
@@ -35,4 +36,19 @@ class VoteService:
                     created_at=now,
                 )
             )
-        return riff_id
+            finish_voting_if_complete(tx, item, now)
+        return item.room_id
+
+
+def finish_voting_if_complete(tx: Tx, item: Round, now: datetime) -> None:
+    if stage_at(item, now) != "voting":
+        return
+    voters = {vote.voter_id for vote in tx.list_votes(item.id)}
+    if not voters:
+        return
+    authors = {riff.author_id for riff in tx.list_riffs(item.id)}
+    eligible = {
+        member.player_id for member in tx.list_members(item.room_id) if authors - {member.player_id}
+    }
+    if eligible <= voters:
+        tx.end_voting(item.id, now)
