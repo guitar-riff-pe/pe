@@ -48,9 +48,7 @@ def finish_voting_if_complete(tx: Tx, item: Round, now: datetime) -> None:
         return
     authors = {riff.author_id for riff in tx.list_riffs(item.id)}
     eligible = {
-        member.player_id
-        for member in tx.list_members(item.room_id)
-        if authors - {member.player_id}
+        member.player_id for member in tx.list_members(item.room_id) if authors - {member.player_id}
     }
     if eligible <= voters:
         tx.end_voting(item.id, now)
