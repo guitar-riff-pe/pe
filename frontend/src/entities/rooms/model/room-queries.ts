@@ -14,7 +14,9 @@ export const currentRoomOptions = queryOptions({
   queryKey: currentRoomKey, queryFn: ({ signal }) => currentRoom(signal), retry: false,
   staleTime: 0,
 })
-export const roomOptions = (id: string) => queryOptions({
+export const roomOptions = (id: string, connected = false) => queryOptions({
   queryKey: roomKey(id), queryFn: ({ signal }) => getRoom(id, signal), retry: false,
-  refetchInterval: query => query.state.error instanceof ApiError && [401, 403, 404].includes(query.state.error.status) ? false : 3000,
+  refetchInterval: query => (connected && !query.state.error)
+    || (query.state.error instanceof ApiError && [401, 403, 404].includes(query.state.error.status))
+    ? false : 3000,
 })

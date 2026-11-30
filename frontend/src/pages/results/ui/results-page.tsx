@@ -17,15 +17,15 @@ export function ResultsPage({ roundId }: { roundId?: string }) {
   const state = useRoundSession(roundId, 'results')
   return <main className={styles.page}><BattleProgress stage={4} />
     {state.round && <RoundConnectionStatus state={state} />}
-    {state.round ? <LiveResults key={state.round.id} round={state.round} /> :
+    {state.round ? <LiveResults key={state.round.id} round={state.round} connected={state.connected} /> :
       <RoundSessionStatus state={state} returnTo={`/rooms/results${roundId ? `?roundId=${encodeURIComponent(roundId)}` : ''}`} />}
   </main>
 }
 
-function LiveResults({ round }: { round: RoundData }) {
+function LiveResults({ round, connected }: { round: RoundData; connected: boolean }) {
   const player = useRoundPlayer(round)
   const session = useSession()
-  const room = useQuery(roomOptions(round.room_id))
+  const room = useQuery(roomOptions(round.room_id, connected))
   const navigate = useNavigate()
   const observedCurrent = useRef(false)
   const current = room.data

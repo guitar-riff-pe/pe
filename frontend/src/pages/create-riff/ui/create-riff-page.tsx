@@ -46,10 +46,10 @@ function LiveWorkspace({ round, playerId, connectionStatus }: { round: Composing
     }
   })
   const submit = useCallback(async (payload: RiffPayload, signal: AbortSignal) => {
-    const saved = await saveRiff(round.id, payload, signal)
+    const saved = await saveRiff(round.room_id, round.id, payload, signal)
     await queries.cancelQueries({ queryKey: roundKey(round.id) })
     queries.setQueryData<RoundData>(roundKey(round.id), previous => previous ? { ...previous, own_riff: saved } : previous)
-  }, [round.id, queries])
+  }, [round.room_id, round.id, queries])
   if (initial.error) return <main className={styles.page}><BattleProgress stage={2} />
     <p role="alert">{initial.error}</p><Link to="/rooms/lobby" search={{ roomId: round.room_id, stay: true }}>В комнату →</Link>
   </main>

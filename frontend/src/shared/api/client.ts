@@ -3,14 +3,17 @@ import axios, { AxiosHeaders, type AxiosRequestConfig } from 'axios'
 import { getErrorMessage } from '../lib/errors'
 
 const publicApiUrl = import.meta.env.VITE_API_URL?.trim() || undefined
+
+export function getBrowserApiUrl() {
+  if (publicApiUrl) return publicApiUrl
+  const url = new URL('/api/v1', window.location.origin)
+  url.port = '8000'
+  return url.href
+}
+
 const getApiUrl = createIsomorphicFn()
   .server(() => process.env.API_INTERNAL_URL ?? publicApiUrl ?? 'http://localhost:8000/api/v1')
-  .client(() => {
-    if (publicApiUrl) return publicApiUrl
-    const url = new URL('/api/v1', window.location.origin)
-    url.port = '8000'
-    return url.href
-  })
+  .client(getBrowserApiUrl)
 
 const incomingCookies = createIsomorphicFn()
   .server(async () => {

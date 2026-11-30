@@ -1,10 +1,11 @@
 import { useStartRound } from '@features/start-round'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { currentRoomOptions, leaveRoom, ParticipantRow, roomKey, roomOptions, roomsKey, toLobbyRoom, type LobbyRoom } from '@entities/rooms'
 import { useSession } from '@entities/sessions'
 import { roundPath } from '@entities/rounds'
+import { useGameSocket } from '@shared/api'
 import { Button, ErrorState, Surface } from '@shared/ui'
 import { LobbySidebar } from '@widgets/lobby-sidebar'
 import { BattleProgress } from '@widgets/battle-progress'
@@ -16,11 +17,15 @@ export function LobbyPage({ roomId, stay = false }: { roomId?: string; stay?: bo
   const navigate = useNavigate()
   const current = useQuery({ ...currentRoomOptions, enabled: !roomId && !!session.data })
   const id = roomId ?? current.data?.id
-  const detail = useQuery({ ...roomOptions(id ?? ''), enabled: !!id && !!session.data })
+  const connected = useGameSocket(id, session.data?.id, () => {
+    if (id) void queries.invalidateQueries({ queryKey: roomKey(id) })
+  })
+  const detail = useQuery({ ...roomOptions(id ?? '', connected), enabled: !!id && !!session.data })
   const room = detail.data
   const start = useStartRound(id)
   const leave = useMutation({
     mutationFn: () => leaveRoom(id!),
+  const lastRound = useRef<{ roomId: string; roundId: string | null } | undefined>(undefined)
     onSuccess: async () => {
       await queries.cancelQueries({ queryKey: roomsKey })
       queries.removeQueries({ queryKey: roomKey(id!) })
@@ -30,7 +35,10 @@ export function LobbyPage({ roomId, stay = false }: { roomId?: string; stay?: bo
   })
   useEffect(() => {
     if (!room || leave.isPending) return
-    if (room.stage !== 'lobby' && room.current_round_id && !stay) {
+    const previous = lastRound.current
+    lastRound.current = { roomId: room.id, roundId: room.current_round_id }
+    const newRound = previous?.roomId === room.id && previous.roundId !== room.current_round_id
+    if (room.stage !== 'lobby' && room.current_round_id && (!stay || newRound)) {
       void navigate({ to: roundPath(room.stage), search: { roundId: room.current_round_id }, replace: true })
     } else if (!roomId) void navigate({ to: '/rooms/lobby', search: { roomId: room.id, stay }, replace: true })
   }, [room, roomId, stay, leave.isPending, navigate])
