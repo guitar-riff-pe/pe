@@ -1,7 +1,6 @@
 import { memo } from 'react'
 import { Group, Layer, Rect } from 'react-konva'
-import type { SelectionRectangle } from '../lib/marquee-selection'
-import { GRID_X, RULER_HEIGHT } from '../lib/piano-roll-layout'
+import { GRID_X, RULER_HEIGHT, type SelectionRectangle } from '../lib/piano-roll-layout'
 import { pianoRollTheme } from './piano-roll-theme'
 
 export type SelectionMarqueeProps = {

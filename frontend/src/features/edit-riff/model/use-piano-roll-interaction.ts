@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
-import type { RiffNote } from '@entities/riffs'
+import { GRID_X, RULER_HEIGHT, type RiffNote, type SelectionRectangle } from '@entities/riffs'
 import type { RiffEditorController } from './use-riff-editor'
-import { GRID_X, RULER_HEIGHT } from '../lib/piano-roll-layout'
 import { clamp, HIGHEST_PITCH, noteAtPoint, resizeNote, snap, SNAP_TICKS, translateSelection } from '../lib/editor-geometry'
 import { usePianoRollViewport } from './use-piano-roll-viewport'
 import { usePianoRollKeyboard } from './use-piano-roll-keyboard'
 import type { PointerGesture } from './pointer-gesture'
 import { MAX_NOTES } from '../lib/note-limit'
-import { notesInRectangle, selectionRectangle, type SelectionRectangle } from '../lib/marquee-selection'
+import { notesInRectangle, selectionRectangle } from '../lib/marquee-selection'
 
 type PianoRollInteractionOptions = {
   editor: RiffEditorController

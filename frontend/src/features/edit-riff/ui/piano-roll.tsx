@@ -1,12 +1,10 @@
-import { lazy, memo, Suspense, useId, type ReactNode } from 'react'
+import { memo, Suspense, useId, type ReactNode } from 'react'
 import type { SubscribePosition } from '@shared/lib/playback-position'
-import type { RiffNote } from '@entities/riffs'
+import { PianoRollCanvas, RULER_HEIGHT, type RiffNote } from '@entities/riffs'
 import type { RiffEditorController } from '../model/use-riff-editor'
 import { usePianoRollInteraction } from '../model/use-piano-roll-interaction'
-import { RULER_HEIGHT } from '../lib/piano-roll-layout'
+import { HIGHEST_PITCH, LOWEST_PITCH } from '../lib/editor-geometry'
 import styles from './piano-roll.module.scss'
-
-const RiffEditorCanvas = lazy(() => import('./piano-roll-canvas'))
 
 export type PianoRollProps = {
   editor: RiffEditorController
@@ -40,15 +38,15 @@ export const PianoRoll = memo(function PianoRoll({ editor, height, rowHeight, in
         onPointerUp={pointerUp}
         onPointerCancel={pointerCancel} onLostPointerCapture={lostPointerCapture}
       >
-        {/* ResizeObserver runs only in the browser, keeping Konva out of SSR. */}
         {width > 0 && <Suspense fallback={<p className={styles.loading}>Загрузка полотна…</p>}>
-          <RiffEditorCanvas width={width} viewportHeight={viewportHeight}
+          <PianoRollCanvas width={width} viewportHeight={viewportHeight}
+            lowestPitch={LOWEST_PITCH} highestPitch={HIGHEST_PITCH}
             rowHeight={safeRowHeight} scrollTop={offset}
             notes={state.notes} selectedIds={state.selectedIds}
             scrollLeft={left} contentWidth={contentWidth}
             subscribePosition={subscribePosition} onAudition={readOnly ? undefined : onAudition}
             selectionRectangle={marquee} totalTicks={totalTicks}
-          >{children}</RiffEditorCanvas>
+          >{children}</PianoRollCanvas>
         </Suspense>}
       </div>
       <div

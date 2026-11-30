@@ -1,7 +1,6 @@
-import type { RiffNote } from '@entities/riffs'
+import type { RiffNote, SelectionRectangle } from '@entities/riffs'
 import { HIGHEST_PITCH, TOTAL_TICKS } from './editor-geometry.ts'
 
-export type SelectionRectangle = { x: number; y: number; width: number; height: number }
 type Point = { x: number; y: number }
 
 export function selectionRectangle(start: Point, end: Point): SelectionRectangle {

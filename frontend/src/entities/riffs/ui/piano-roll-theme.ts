@@ -1,5 +1,3 @@
-// Figma: Guitar riff / Riff Battle — Dark / Red / 02 — Создание риффа.
-// Values come from the visible audit revision, not the hidden original design.
 export const pianoRollTheme = {
   naturalKey: '#c9d1dc',
   accidentalKey: '#29333f',
