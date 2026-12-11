@@ -1,3 +1,5 @@
+from concurrent.futures import CancelledError
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -44,6 +46,20 @@ def client(clock: FrozenClock, tmp_path: Path):
     )
     with TestClient(app, headers={"X-CSRF-Protection": "1"}) as test_client:
         yield test_client
+
+
+@contextmanager
+def live_socket(client: TestClient, path: str, headers: dict[str, str]):
+    # Two sockets on one TestClient portal: Starlette raises CancelledError on close.
+    session = client.websocket_connect(path, headers=headers)
+    websocket = session.__enter__()
+    try:
+        yield websocket
+    finally:
+        try:
+            session.__exit__(None, None, None)
+        except CancelledError:
+            pass
 
 
 def guest(client: TestClient, nickname: str) -> dict[str, str]:
@@ -400,8 +416,8 @@ def test_socket_commands_sync_the_room_and_end_voting_early(
             pass
 
     with (
-        client.websocket_connect(path, headers={**host, **origin}) as host_socket,
-        client.websocket_connect(path, headers={**voter, **origin}) as voter_socket,
+        live_socket(client, path, {**host, **origin}) as host_socket,
+        live_socket(client, path, {**voter, **origin}) as voter_socket,
     ):
         assert (
             host_socket.receive_json()
