@@ -50,7 +50,7 @@ def client(clock: FrozenClock, tmp_path: Path):
 
 @contextmanager
 def live_socket(client: TestClient, path: str, headers: dict[str, str]):
-    # Two sockets on one TestClient portal: Starlette raises CancelledError on close.
+    # Starlette can raise CancelledError while closing a TestClient socket.
     session = client.websocket_connect(path, headers=headers)
     websocket = session.__enter__()
     try:
@@ -503,7 +503,7 @@ def test_socket_pushes_stage_changes_at_deadlines(client: TestClient) -> None:
         join(client, guest(client, name), str(room["code"]))
     path = f"/api/v1/rooms/{room['id']}/live"
     headers = {**host, "Origin": "http://localhost:3000"}
-    with client.websocket_connect(path, headers=headers) as socket:
+    with live_socket(client, path, headers) as socket:
         assert socket.receive_json()["stage"] == "lobby"
         start(client, host, str(room["id"]))
         assert [socket.receive_json()["stage"] for _ in range(3)] == [
