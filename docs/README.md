@@ -9,6 +9,7 @@
 | № 1. Работа с issues | [Заготовки issues](lab-1/issues.md) | `product` и три вопроса; публикация не подтверждена |
 | № 2. Требования и модели | [01-requirements.md](01-requirements.md) | Версия 1.0: FR, NFR, US и семь моделей системы |
 | № 3. Контракт интерфейса | [interface-contract.md](interface-contract.md) | `POST /rounds/{id}/votes`: вход, успех 201 и отказ 403 при голосе за свой рифф |
+| № 6. Выпуск | [04-testing.md](04-testing.md), [05-deployment.md](05-deployment.md) | Таблица обязательных FR и запуск `app` / `tests` из `docker-compose.yaml` |
 
 ## Технические инструкции
 
