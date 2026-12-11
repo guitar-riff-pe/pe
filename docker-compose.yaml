@@ -1,7 +1,7 @@
 name: pe
 
 services:
-  frontend:
+  app:
     build:
       context: .
       dockerfile: frontend/Dockerfile
@@ -24,6 +24,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      target: runtime
     environment:
       PE_APP_NAME: PE API
       PE_DEBUG: "false"
@@ -31,7 +32,7 @@ services:
       PE_DATABASE_URL: postgresql://${POSTGRES_USER:-pe}:${POSTGRES_PASSWORD:-pe_local_password}@postgres:5432/${POSTGRES_DB:-pe}
       PE_REDIS_URL: redis://redis:6379/0
       PE_INIT_DB: "true"
-      PE_JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env to a random signing key}
+      PE_JWT_SECRET: ${JWT_SECRET:-local-demo-jwt-key-change-before-sharing-0123456789}
       PE_AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
@@ -74,6 +75,16 @@ services:
       retries: 10
       start_period: 5s
     restart: unless-stopped
+
+  tests:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    profiles: ["test"]
+    environment:
+      PE_JWT_SECRET: test-only-jwt-key-for-riff-battle-0123456789
+    command: ["pytest", "-q", "--tb=short"]
 
 volumes:
   postgres_data:

@@ -38,22 +38,38 @@
 | FR-9 | Просмотр результатов, включая нулевое голосование | Обязательно | Уже есть |
 | FR-10 | Профиль и история | Желательно | Уже есть |
 
+Обязательные FR-1, FR-2 и FR-4–FR-9 сверены в выпуске lab-6. Состояние в таблице совпадает с проверками в [docs/04-testing.md](docs/04-testing.md).
+
 <a id="run"></a>
 
 ## Запуск
 
 ### Docker Compose
 
-Нужны Git, Docker Engine в режиме Linux containers и Compose v2 с поддержкой
-`--wait`. Для первичной сборки нужен доступ к реестрам образов, npm и Python-пакетов.
-Python 3.12+ на хосте нужен для подготовки конфигурации и smoke-скрипта.
+Нужны Git, Docker Engine в режиме Linux containers и Compose v2. Для первичной
+сборки нужен доступ к реестрам образов, npm и Python-пакетов. Настройки и
+демонстрационные данные — в [docs/05-deployment.md](docs/05-deployment.md).
 
-Из чистого клона, включая подготовку конфигурации и проверку:
+Признак успешного прогона тестов — код выхода 0 и строка с числом прошедших
+проверок, сейчас это `41 passed`. Признак штатного запуска — главная страница
+на http://127.0.0.1:3000 и ответ `{"status":"ok","service":"pe-backend"}` у
+http://127.0.0.1:8000/api/v1/health.
+
+Автотесты, один прогон:
 
 ```sh
-git clone https://github.com/guitar-riff-pe/pe.git
-cd pe
-python scripts/setup-local-env.py
+docker compose run --build --rm -T tests
+```
+
+Штатный запуск интерфейса, API, PostgreSQL и Redis:
+
+```sh
+docker compose up --build app
+```
+
+Остановка: `docker compose down`. Полная проверка здоровья четырёх сервисов:
+
+```sh
 docker compose up --build --wait --wait-timeout 180
 docker compose ps
 python scripts/smoke-compose.py
@@ -161,7 +177,7 @@ backend/
 docs/                   Лабораторные работы, ADR и диаграммы
 scripts/                Общие скрипты, включая smoke-compose.py
 .github/workflows/      Проверки frontend, backend и всего проекта
-compose.yaml            Четыре сервиса и постоянные тома
+docker-compose.yaml     Сервисы app, backend, PostgreSQL, Redis и tests
 ```
 
 ### Frontend: Feature-Sliced Design
@@ -350,19 +366,20 @@ runtime содержит venv без uv и инструментов разраб
 
 | Сервис | Публикация портов по умолчанию | Хранение и проверка |
 | --- | --- | --- |
-| frontend | `127.0.0.1:3000:3000` | HTTP healthcheck страницы |
+| app | `127.0.0.1:3000:3000` | HTTP healthcheck страницы; это frontend |
 | backend | `127.0.0.1:8000:8000` | HTTP healthcheck `/api/v1/health` |
 | postgres | Только внутри сети, `postgres:5432` | Том `postgres_data`, `pg_isready` |
 | redis | Только внутри сети, `redis:6379` | Том `redis_data`, AOF, `redis-cli ping` |
+| tests | Порт не публикуется, профиль `test` | Один прогон pytest, затем выход |
 
-Backend ожидает готовности PostgreSQL и Redis; frontend — готовности backend.
-Все сервисы используют `restart: unless-stopped`. Порты приложений опубликованы
+Backend ожидает готовности PostgreSQL и Redis; app — готовности backend.
+Сервисы app, backend, PostgreSQL и Redis перезапускаются, пока их не остановят. `tests` завершается вместе с pytest. Порты приложений опубликованы
 на loopback хоста; внешний доступ требует отдельной настройки.
 
 ```sh
 docker compose ps
-docker compose logs -f frontend backend
-docker compose exec frontend id
+docker compose logs -f app backend
+docker compose exec app id
 docker compose exec backend id
 docker compose down
 ```
@@ -382,8 +399,8 @@ PostgreSQL и Redis** и нужен только для намеренного �
 | Workflow / job | Проверки |
 | --- | --- |
 | [Frontend](.github/workflows/frontend.yml) | Node.js 24, pnpm и кэш; установка frozen, ESLint/Steiger, тесты FSD, production-сборка, Storybook, затем TypeScript |
-| [Backend](.github/workflows/backend.yml) | Python 3.12, uv 0.8.18 и кэш; установка locked, Ruff lint/format, API-тесты и сборка пакета |
+| [Backend](.github/workflows/backend.yml) | Python 3.12, uv 0.8.18 и кэш; установка locked, Ruff lint/format, затем `docker compose run --build --rm -T tests`, сборка пакета |
 | Workflow validation | actionlint: YAML, выражения и shell-команды workflow |
-| Docker Compose integration | Сборка образов, запуск четырёх сервисов, healthcheck, UID приложений, SQL-запрос, Redis PING, HTTP/SSR и статика |
+| Docker Compose integration | Дополнительная проверка ЛР4: сборка образов, запуск четырёх сервисов, healthcheck, UID приложений, SQL-запрос, Redis PING, HTTP/SSR и статика |
 | CI | Итоговый успех только при успешном завершении всех проверок |
 

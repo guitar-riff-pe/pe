@@ -34,6 +34,17 @@ jobs:
           docker run --rm --volume "$PWD:/repo" --workdir /repo \
             rhysd/actionlint:1.7.11 -color
 
+  autotests:
+    name: Compose autotests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run autotests
+        run: docker compose run --build --rm -T tests
+
   compose:
     name: Docker Compose integration
     runs-on: ubuntu-24.04
@@ -50,7 +61,7 @@ jobs:
         run: docker compose up --build --wait --wait-timeout 180
       - name: Verify application users
         run: |
-          test "$(docker compose exec -T frontend id -u)" = 10001
+          test "$(docker compose exec -T app id -u)" = 10001
           test "$(docker compose exec -T backend id -u)" = 10001
       - name: Verify PostgreSQL and Redis
         run: |
@@ -70,7 +81,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [frontend, backend, workflows, compose]
+    needs: [frontend, backend, workflows, autotests, compose]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:

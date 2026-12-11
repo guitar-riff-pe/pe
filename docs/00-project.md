@@ -182,7 +182,7 @@ backend/
 docs/                   Паспорт, материалы лабораторных и технические инструкции
 scripts/                Общие скрипты, в том числе smoke-compose.py
 .github/workflows/      Frontend, backend и общий CI
-compose.yaml            Frontend, backend, PostgreSQL и Redis
+docker-compose.yaml     Frontend (сервис app), backend, PostgreSQL, Redis и tests
 ```
 
 В монорепозитории исходники и тесты находятся в `frontend/src`, `backend/src`,

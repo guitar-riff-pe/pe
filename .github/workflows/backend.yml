@@ -11,7 +11,7 @@ jobs:
   check:
     name: Ruff, tests and package
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,7 +28,7 @@ jobs:
         run: uv run --project backend --locked ruff check backend scripts
       - name: Ruff formatting
         run: uv run --project backend --locked ruff format --check backend scripts
-      - name: API tests
-        run: uv run --project backend --locked pytest backend/tests
+      - name: API tests in Compose
+        run: docker compose run --build --rm -T tests
       - name: Build wheel and source distribution
         run: uv build --project backend
