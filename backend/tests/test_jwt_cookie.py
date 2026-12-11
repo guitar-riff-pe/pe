@@ -43,8 +43,14 @@ def guest(client: TestClient) -> str:
 
 
 def claims(token: str) -> dict:
+    # Inspect signed claims; the API validates time against its injected clock.
     return jwt.decode(
-        token, SECRET, algorithms=["HS256"], audience="riff-battle-api", issuer="riff-battle"
+        token,
+        SECRET,
+        algorithms=["HS256"],
+        audience="riff-battle-api",
+        issuer="riff-battle",
+        options={"verify_exp": False, "verify_iat": False, "verify_nbf": False},
     )
 
 
